@@ -4,23 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>에듀로그 - 학생 행동 및 상담 기록 시스템</title>
-    <!-- Tailwind CSS (CDN을 통해 별도 설치 없이 바로 스타일 적용) -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        /* 화면 전환을 위한 유틸리티 클래스 */
         .tab-content { display: none; }
         .tab-content.active { display: block; animation: fadeIn 0.4s ease-out forwards; }
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(10px); }
             to { opacity: 1; transform: translateY(0); }
         }
-        /* 모달 애니메이션 */
         .modal-overlay { display: none; opacity: 0; transition: opacity 0.3s ease; }
         .modal-overlay.active { display: flex; opacity: 1; }
         .modal-content { transform: scale(0.95); transition: transform 0.3s ease; }
         .modal-overlay.active .modal-content { transform: scale(1); }
         
-        /* 스크롤바 예쁘게 */
         ::-webkit-scrollbar { width: 8px; height: 8px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
@@ -29,42 +25,41 @@
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
 
-    <!-- 💡 토스트 알림 메시지 창 -->
     <div id="toast" class="fixed bottom-5 right-5 z-50 bg-slate-900 text-white py-3 px-6 rounded-xl shadow-2xl flex items-center space-x-2 transform transition-all duration-300 translate-y-20 opacity-0 pointer-events-none">
         <span class="text-indigo-400 font-bold">💡</span>
         <span id="toast-msg">알림 메시지</span>
     </div>
 
-    <!-- 🌟 HEADER -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16 items-center">
-                <!-- 로고 영역 -->
                 <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('dashboard')">
                     <div class="bg-indigo-600 text-white p-2.5 rounded-xl shadow-md shadow-indigo-200">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
                     </div>
                     <div>
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight">에듀로그 (EduLog)</h1>
-                        <p class="text-xs text-slate-500 font-medium">단일 파일 무설치 버전</p>
+                        <p class="text-xs text-slate-500 font-medium">안전 데이터 백업 지원 버전</p>
                     </div>
                 </div>
 
-                <!-- 빠른 작성 버튼 -->
-                <div class="flex space-x-3">
-                    <button onclick="openRosterModal()" class="hidden md:inline-flex items-center px-4 py-2 bg-white border border-indigo-200 text-indigo-700 text-sm font-bold rounded-xl hover:bg-indigo-50 transition">
-                        📋 명렬(학생 명단) 일괄 등록
+                <div class="flex space-x-2">
+                    <button onclick="backupData()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl font-bold transition">
+                        📥 전체 백업
                     </button>
+                    <button onclick="document.getElementById('restore-file-input').click()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl font-bold transition">
+                        📤 복원하기
+                    </button>
+                    <input type="file" id="restore-file-input" onchange="restoreData(event)" class="hidden" accept=".json">
+                    
                     <button onclick="resetForm(); switchTab('add');" class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white text-sm font-bold rounded-xl hover:bg-indigo-700 transition shadow-lg shadow-indigo-100">
-                        <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
-                        수시 기록 추가
+                        기록 추가
                     </button>
                 </div>
             </div>
         </div>
     </header>
 
-    <!-- 🌟 NAVIGATION TABS -->
     <nav class="bg-white border-b border-slate-200">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex space-x-1 sm:space-x-8 -mb-px overflow-x-auto" id="nav-tabs">
@@ -84,65 +79,51 @@
         </div>
     </nav>
 
-    <!-- 🌟 MAIN CONTENT -->
     <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         
-        <!-- 1️⃣ 대시보드 탭 -->
         <section id="dashboard" class="tab-content active space-y-8">
-            <!-- 웰컴 배너 -->
-            <div class="bg-gradient-to-r from-indigo-800 to-slate-900 rounded-2xl p-6 sm:p-8 text-white shadow-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <h2 class="text-2xl font-black mb-1">안녕하세요, 선생님! 🎓</h2>
-                    <p class="text-indigo-200 text-sm max-w-xl leading-relaxed">
-                        선생님의 업무 시간 단축을 위해 복잡한 설치 없이 바로 쓰는 HTML 버전을 준비했습니다.<br>
-                        상단의 <strong>'명렬 일괄 등록'</strong> 버튼을 눌러 학생 명단을 추가하시면 기록 작성이 훨씬 빠릅니다.
-                    </p>
+            <div class="bg-gradient-to-r from-amber-700 to-slate-900 rounded-2xl p-6 sm:p-8 text-white shadow-xl space-y-3">
+                <h2 class="text-xl font-black flex items-center">⚠️ 스마트폰 초기화 방지 안내 및 백업 가이드</h2>
+                <p class="text-amber-100 text-sm max-w-2xl leading-relaxed">
+                    스마트폰 자체의 자동 메모리 정리 기능 때문에 기록이 간혹 사라질 수 있습니다. 스마트폰에서 입력하신 후에는 상단의 <strong>[📥 전체 백업]</strong> 버튼을 눌러 소중한 기록을 안전하게 기기에 저장해 두시는 것을 권장합니다! 만약 초기화되더라도 <strong>[📤 복원하기]</strong>를 누르면 바로 되살아납니다.
+                </p>
+                <div class="pt-2 flex flex-wrap gap-2">
+                    <button onclick="openRosterModal()" class="px-4 py-2 bg-white/10 hover:bg-white/20 text-white text-xs font-bold rounded-xl border border-white/20 transition">
+                        📋 명렬(학생 명단) 일괄 등록
+                    </button>
+                    <button onclick="backupData()" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl transition shadow-md">
+                        📥 지금 장부 전체 백업하기 (안전 저장)
+                    </button>
                 </div>
             </div>
 
-            <!-- 요약 통계 -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5" id="dashboard-stats-container">
-                <!-- JS에서 채워짐 -->
-            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5" id="dashboard-stats-container"></div>
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <!-- 최근 기록 -->
                 <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 lg:col-span-2">
                     <div class="flex justify-between items-center mb-4">
                         <h3 class="text-lg font-bold text-slate-900 flex items-center">
                             <span class="w-1 h-5 bg-indigo-600 rounded-full mr-2"></span>최근 등록된 수시 기록
                         </h3>
                     </div>
-                    <div id="recent-logs-container" class="space-y-3">
-                        <!-- JS에서 채워짐 -->
-                    </div>
+                    <div id="recent-logs-container" class="space-y-3"></div>
                 </div>
 
-                <!-- 설정 영역 (과목) -->
                 <div class="space-y-6">
                     <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
                         <h3 class="text-lg font-bold text-slate-900 mb-3 flex items-center">
                             <span class="w-1 h-5 bg-indigo-600 rounded-full mr-2"></span>과목 관리
                         </h3>
                         <div class="flex space-x-2 mb-4">
-                            <input type="text" id="new-subject-input" placeholder="예: 국어A, 자율동아리" class="flex-grow px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
+                            <input type="text" id="new-subject-input" placeholder="예: 스포츠, 진로와직업" class="flex-grow px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
                             <button onclick="addSubject()" class="bg-indigo-50 text-indigo-700 px-3.5 py-2 rounded-xl text-sm font-bold">추가</button>
                         </div>
-                        <div id="subject-tags-container" class="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto pr-1">
-                            <!-- JS에서 채워짐 -->
-                        </div>
-                    </div>
-                    <div class="bg-indigo-50 border border-indigo-100 p-6 rounded-2xl">
-                        <button onclick="openRosterModal()" class="w-full bg-white border-2 border-indigo-300 text-indigo-800 font-bold py-3 rounded-xl hover:bg-indigo-100 transition shadow-sm">
-                            📝 명렬(학생 명단) 일괄 등록하기
-                        </button>
-                        <p class="text-xs text-indigo-700 mt-3 text-center">미리 명렬표를 등록해두면 학번/이름이 자동완성 됩니다.</p>
+                        <div id="subject-tags-container" class="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto pr-1"></div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- 2️⃣ 누적 기록실 탭 -->
         <section id="logs" class="tab-content space-y-6">
             <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
@@ -152,7 +133,6 @@
                         <button onclick="window.print()" class="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl">인쇄하기</button>
                     </div>
                 </div>
-                <!-- 필터 UI -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                     <input type="text" id="filter-search" oninput="renderLogs()" placeholder="이름, 내용 검색..." class="px-3 py-2 border rounded-xl text-sm">
                     <select id="filter-type" onchange="renderLogs()" class="px-3 py-2 border rounded-xl text-sm">
@@ -162,7 +142,6 @@
                     </select>
                     <select id="filter-subject" onchange="renderLogs()" class="px-3 py-2 border rounded-xl text-sm">
                         <option value="all">전체 과목</option>
-                        <!-- JS 채워짐 -->
                     </select>
                     <div class="flex items-center space-x-2">
                         <span class="text-xs text-slate-400">시작</span>
@@ -187,28 +166,20 @@
                                 <th class="py-4 px-6 text-right">관리</th>
                             </tr>
                         </thead>
-                        <tbody id="logs-table-body" class="divide-y divide-slate-100 text-sm">
-                            <!-- JS 채워짐 -->
-                        </tbody>
+                        <tbody id="logs-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
                     </table>
                 </div>
             </div>
         </section>
 
-        <!-- 3️⃣ 학생별 누적장부 탭 -->
         <section id="students" class="tab-content space-y-6">
-            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <h3 class="text-xl font-bold mb-2">🧑‍🎓 학생별 누적 장부 (포트폴리오)</h3>
-                    <p class="text-sm text-slate-500">학생 카드를 클릭하면 일자별 타임라인과 AI 분석을 볼 수 있습니다.</p>
-                </div>
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <h3 class="text-xl font-bold mb-2">🧑‍🎓 학생별 누적 장부 (포트폴리오)</h3>
+                <p class="text-sm text-slate-500">학생 카드를 클릭하면 일자별 타임라인과 AI 종합 요약 분석을 볼 수 있습니다.</p>
             </div>
-            <div id="students-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                <!-- JS 채워짐 -->
-            </div>
+            <div id="students-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
         </section>
 
-        <!-- 4️⃣ 기록 작성 폼 탭 -->
         <section id="add" class="tab-content max-w-4xl mx-auto space-y-6">
             <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-200">
                 <div class="flex justify-between items-center mb-6 border-b pb-4">
@@ -222,11 +193,8 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
                             <label class="block text-xs font-bold text-slate-500 mb-2">학번 (자동완성)</label>
-                            <!-- datalist를 연결하여 명렬표 기반 자동완성 제공 -->
                             <input type="text" id="log-studentId" list="roster-datalist" oninput="autoFillName()" placeholder="학번 입력..." class="w-full px-4 py-2.5 border rounded-xl text-sm" required>
-                            <datalist id="roster-datalist">
-                                <!-- JS 채워짐 -->
-                            </datalist>
+                            <datalist id="roster-datalist"></datalist>
                         </div>
                         <div>
                             <div class="flex justify-between items-center mb-2">
@@ -279,12 +247,9 @@
                         <input type="text" id="log-tags" placeholder="예: 성실, 배려, 진로고민" class="w-full px-4 py-2.5 border rounded-xl text-sm">
                     </div>
 
-                    <!-- 원클릭 상용구 -->
                     <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
                         <div class="text-xs font-bold text-slate-600 mb-2.5">🚀 원클릭 상용구 템플릿</div>
-                        <div id="quick-templates-container" class="flex flex-wrap gap-2">
-                            <!-- JS 채워짐 -->
-                        </div>
+                        <div id="quick-templates-container" class="flex flex-wrap gap-2"></div>
                     </div>
 
                     <div class="flex justify-end pt-4 border-t border-slate-100">
@@ -296,7 +261,6 @@
 
     </main>
 
-    <!-- 🌟 MODAL: 명렬표(로스터) 일괄 등록 -->
     <div id="roster-modal" class="modal-overlay fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm items-center justify-center p-4">
         <div class="modal-content bg-white w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden">
             <div class="bg-indigo-600 p-5 text-white flex justify-between items-center">
@@ -305,19 +269,18 @@
             </div>
             <div class="p-6">
                 <p class="text-sm text-slate-600 mb-4">
-                    엑셀이나 한글 문서에 있는 명렬표(학번과 이름)를 그대로 복사해서 아래 창에 붙여넣기 하세요.<br>
-                    <span class="text-xs text-indigo-500 font-semibold">(형식 예시: 30101 홍길동 / 학번과 이름 사이는 띄어쓰기나 탭으로 구분)</span>
+                    엑셀이나 한글 문서에 있는 명렬표를 복사해서 붙여넣으세요.<br>
+                    <span class="text-xs text-indigo-500 font-semibold">(예시: 30101 홍길동 / 학번과 이름 사이는 한 칸 띄우기)</span>
                 </p>
-                <textarea id="roster-textarea" rows="8" class="w-full border rounded-xl p-3 text-sm focus:ring-2 focus:ring-indigo-500" placeholder="30101 홍길동&#10;30102 김철수&#10;30103 이영희"></textarea>
+                <textarea id="roster-textarea" rows="8" class="w-full border rounded-xl p-3 text-sm" placeholder="30101 홍길동&#10;30102 김철수"></textarea>
                 <div class="mt-5 flex justify-end space-x-3">
-                    <button onclick="closeRosterModal()" class="px-4 py-2 border rounded-xl font-semibold text-slate-600 text-sm">취소</button>
-                    <button onclick="saveRoster()" class="px-4 py-2 bg-indigo-600 text-white rounded-xl font-bold text-sm">명단 저장 및 적용</button>
+                    <button onclick="closeRosterModal()" class="px-4 py-2 border rounded-xl text-sm">취소</button>
+                    <button onclick="saveRoster()" class="px-4 py-2 bg-indigo-600 text-white rounded-xl font-bold text-sm">명단 적용</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- 🌟 MODAL: 학생 상세 타임라인 -->
     <div id="student-modal" class="modal-overlay fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm items-center justify-center p-4">
         <div class="modal-content bg-white w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
             <div class="bg-gradient-to-r from-indigo-900 to-indigo-800 p-6 text-white flex justify-between items-start shrink-0">
@@ -325,11 +288,9 @@
                     <h3 class="text-2xl font-black"><span id="detail-name"></span> 학생</h3>
                     <p class="text-indigo-200 text-xs mt-1">학번: <span id="detail-id"></span> | 누적 기록: <span id="detail-total"></span>건</p>
                 </div>
-                <button onclick="closeStudentModal()" class="bg-indigo-800 text-white rounded-full p-2 hover:bg-indigo-700">&times;</button>
+                <button onclick="closeStudentModal()" class="text-white text-2xl font-bold">&times;</button>
             </div>
             <div class="p-6 overflow-y-auto space-y-6">
-                
-                <!-- AI 분석 영역 -->
                 <div class="bg-gradient-to-br from-indigo-50 to-white p-5 rounded-2xl border border-indigo-100 shadow-sm">
                     <div class="flex justify-between items-center mb-3">
                         <h4 class="font-extrabold text-indigo-900 text-sm">🧠 Gemini AI 종합 분석 처방</h4>
@@ -337,24 +298,16 @@
                     </div>
                     <div id="ai-analysis-result" class="text-sm text-slate-700 whitespace-pre-line leading-relaxed hidden bg-white p-4 rounded-xl border border-indigo-50"></div>
                 </div>
-
-                <!-- 타임라인 -->
                 <div>
                     <h4 class="font-bold text-slate-800 mb-4 flex items-center"><span class="w-1.5 h-4 bg-indigo-600 rounded mr-2"></span>일자별 누적 성장 타임라인</h4>
-                    <div id="timeline-container" class="relative border-l border-indigo-100 pl-4 ml-2 space-y-6">
-                        <!-- JS 채워짐 -->
-                    </div>
+                    <div id="timeline-container" class="relative border-l border-indigo-100 pl-4 ml-2 space-y-6"></div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- 🚀 JAVASCRIPT LOGIC -->
     <script>
-        // ==========================================
-        // 1. 전역 상태 및 기본 데이터
-        // ==========================================
-        const apiKey = ""; // Gemini API Key (런타임 주입)
+        const apiKey = ""; // Gemini API Key
         
         const CATEGORIES = {
             behavior: ['수업참여', '학습태도', '배려/협력', '규칙준수', '봉사/리더십', '기타 행동'],
@@ -373,45 +326,76 @@
             ]
         };
 
-        const defaultSubjects = ['학급(공통)', '국어', '수학', '영어', '사회', '역사', '과학', '체육', '음악', '미술', '기술가정', '정보', '창체', '진로'];
+        // 교사 현장용 기본 필수 다수 과목 자동 선언
+        const ALL_DEFAULT_SUBJECTS = ['학급(공통)', '국어', '수학', '영어', '사회', '역사', '과학', '체육', '음악', '미술', '기술가정', '정보', '창체', '진로'];
 
         let state = {
             logs: JSON.parse(localStorage.getItem('edulog_data')) || [],
-            subjects: JSON.parse(localStorage.getItem('edulog_subjects')) || defaultSubjects,
+            subjects: JSON.parse(localStorage.getItem('edulog_subjects')) || ALL_DEFAULT_SUBJECTS,
             roster: JSON.parse(localStorage.getItem('edulog_roster')) || [],
             currentStudentIdForModal: null
         };
 
-        // 기존에 접속해서 과목이 4개(학급,국,영,수)만 저장된 선생님들을 위한 자동 추가 로직
-        if (state.subjects.length <= 4) {
-            state.subjects = Array.from(new Set([...state.subjects, ...defaultSubjects]));
-            localStorage.setItem('edulog_subjects', JSON.stringify(state.subjects));
-        }
+        // 데이터 동기화 유지 보정 (신규 과목 자동 통합)
+        ALL_DEFAULT_SUBJECTS.forEach(s => {
+            if(!state.subjects.includes(s)) state.subjects.push(s);
+        });
+        saveData();
 
-        // 초기 샘플 데이터가 비어있다면 주입
-        if (state.logs.length === 0) {
-            state.logs = [
-                { id: '1', studentId: '30101', studentName: '강민준', subject: '국어', date: '2026-05-20', type: 'behavior', category: '수업참여', content: '모둠 활동 시 적극적으로 토론을 이끌어 냄.', tags: ['리더십'] }
-            ];
-            saveData();
-        }
-
-        // ==========================================
-        // 2. 초기화 및 유틸리티
-        // ==========================================
         document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('log-date').value = new Date().toISOString().split('T')[0];
             updateSubjectDropdowns();
             updateCategoryOptions();
             renderTemplates('behavior');
             renderRosterDatalist();
-            switchTab('dashboard'); // 초기 탭
+            switchTab('dashboard');
         });
 
         function saveData() {
             localStorage.setItem('edulog_data', JSON.stringify(state.logs));
             localStorage.setItem('edulog_subjects', JSON.stringify(state.subjects));
             localStorage.setItem('edulog_roster', JSON.stringify(state.roster));
+        }
+
+        // ==========================================
+        // 🔄 핵심 유틸리티: 전체 장부 백업 및 복원 기능
+        // ==========================================
+        function backupData() {
+            const dataStr = JSON.stringify(state, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            
+            const exportFileDefaultName = `에듀로그_장부백업_${new Date().toISOString().split('T')[0]}.json`;
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+            showToast("📥 장부가 안전하게 파일로 백업(다운로드)되었습니다.");
+        }
+
+        function restoreData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedState = JSON.parse(e.target.result);
+                    if (importedState.logs && importedState.subjects) {
+                        state = importedState;
+                        saveData();
+                        updateSubjectDropdowns();
+                        renderRosterDatalist();
+                        switchTab('dashboard');
+                        showToast("📤 백업 데이터가 성공적으로 완벽 복원되었습니다!");
+                    } else {
+                        alert("올바른 에듀로그 백업 파일이 아닙니다.");
+                    }
+                } catch (err) {
+                    alert("파일을 읽는 도중 오류가 발생했습니다.");
+                }
+            };
+            reader.readAsText(file);
         }
 
         function showToast(msg) {
@@ -421,27 +405,17 @@
             setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 3000);
         }
 
-        // ==========================================
-        // 3. 화면(탭) 전환 및 렌더링
-        // ==========================================
         function switchTab(tabId) {
-            // 모든 탭 숨김
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-            // 모든 버튼 비활성 스타일
             document.querySelectorAll('.nav-btn').forEach(btn => {
                 btn.classList.remove('border-indigo-600', 'text-indigo-600', 'font-bold');
                 btn.classList.add('border-transparent', 'text-slate-500');
             });
 
-            // 선택된 탭 활성화
             document.getElementById(tabId).classList.add('active');
             const activeBtn = document.querySelector(`.nav-btn[data-target="${tabId}"]`);
-            if(activeBtn) {
-                activeBtn.classList.add('border-indigo-600', 'text-indigo-600', 'font-bold');
-                activeBtn.classList.remove('border-transparent', 'text-slate-500');
-            }
+            if(activeBtn) activeBtn.classList.add('border-indigo-600', 'text-indigo-600', 'font-bold');
 
-            // 탭별 데이터 갱신
             document.getElementById('nav-log-count').textContent = state.logs.length;
             const uniqueStudents = new Set(state.logs.map(l => l.studentId)).size;
             document.getElementById('nav-student-count').textContent = uniqueStudents;
@@ -451,9 +425,6 @@
             if(tabId === 'students') renderStudents();
         }
 
-        // ==========================================
-        // 4. 대시보드 렌더링
-        // ==========================================
         function renderDashboard() {
             const total = state.logs.length;
             const behaviorCount = state.logs.filter(l => l.type === 'behavior').length;
@@ -461,12 +432,11 @@
             
             document.getElementById('dashboard-stats-container').innerHTML = `
                 <div class="bg-white p-5 rounded-2xl border shadow-sm"><div class="text-sm text-slate-400 font-bold mb-1">총 누적 기록</div><div class="text-3xl font-black text-slate-800">${total}건</div></div>
-                <div class="bg-white p-5 rounded-2xl border shadow-sm"><div class="text-sm text-slate-400 font-bold mb-1">행동/특기사항</div><div class="text-3xl font-black text-emerald-600">${behaviorCount}건</div></div>
-                <div class="bg-white p-5 rounded-2xl border shadow-sm"><div class="text-sm text-slate-400 font-bold mb-1">상담 일지</div><div class="text-3xl font-black text-indigo-600">${counselingCount}건</div></div>
-                <div class="bg-white p-5 rounded-2xl border shadow-sm"><div class="text-sm text-slate-400 font-bold mb-1">등록 명단 수</div><div class="text-3xl font-black text-purple-600">${state.roster.length}명</div></div>
+                <div class="bg-white p-5 rounded-2xl border shadow-sm"><div class="text-sm text-slate-400 font-bold mb-1">행동기록</div><div class="text-3xl font-black text-emerald-600">${behaviorCount}건</div></div>
+                <div class="bg-white p-5 rounded-2xl border shadow-sm"><div class="text-sm text-slate-400 font-bold mb-1">상담일지</div><div class="text-3xl font-black text-indigo-600">${counselingCount}건</div></div>
+                <div class="bg-white p-5 rounded-2xl border shadow-sm"><div class="text-sm text-slate-400 font-bold mb-1">등록 학생명단</div><div class="text-3xl font-black text-purple-600">${state.roster.length}명</div></div>
             `;
 
-            // 최근 기록 3개
             const recentLogs = state.logs.slice().sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0,3);
             document.getElementById('recent-logs-container').innerHTML = recentLogs.map(log => `
                 <div class="p-3 border rounded-xl bg-slate-50">
@@ -476,9 +446,8 @@
                     </div>
                     <p class="text-sm text-slate-600 truncate">${log.content}</p>
                 </div>
-            `).join('') || '<p class="text-sm text-slate-400">기록이 없습니다.</p>';
+            `).join('') || '<p class="text-sm text-slate-400">최근 등록된 수시 기록이 없습니다.</p>';
 
-            // 과목 태그
             document.getElementById('subject-tags-container').innerHTML = state.subjects.map(sub => `
                 <span class="bg-slate-100 text-slate-600 text-xs font-semibold px-2 py-1 rounded flex items-center">
                     ${sub} ${sub !== '학급(공통)' ? `<button onclick="deleteSubject('${sub}')" class="ml-1 text-red-400 hover:text-red-600 font-bold">&times;</button>` : ''}
@@ -486,9 +455,6 @@
             `).join('');
         }
 
-        // ==========================================
-        // 5. 통합 기록실 렌더링
-        // ==========================================
         function renderLogs() {
             const query = document.getElementById('filter-search').value.toLowerCase();
             const type = document.getElementById('filter-type').value;
@@ -524,11 +490,7 @@
             }
         }
 
-        // ==========================================
-        // 6. 학생별 포트폴리오 (학생 탭)
-        // ==========================================
         function renderStudents() {
-            // 학생별 그룹핑
             const sMap = {};
             state.logs.forEach(log => {
                 if(!sMap[log.studentId]) sMap[log.studentId] = { id: log.studentId, name: log.studentName, logs: [] };
@@ -553,7 +515,7 @@
                         <span class="bg-indigo-50 text-indigo-700 font-bold text-xs px-2.5 py-1 rounded-xl">총 ${s.logs.length}건</span>
                     </div>
                     <div class="text-xs text-slate-500 space-y-1">
-                        <div class="flex justify-between"><span>행동/특기:</span><span class="font-bold text-emerald-600">${bCount}건</span></div>
+                        <div class="flex justify-between"><span>행동기록:</span><span class="font-bold text-emerald-600">${bCount}건</span></div>
                         <div class="flex justify-between"><span>상담내용:</span><span class="font-bold text-indigo-600">${cCount}건</span></div>
                     </div>
                 </div>
@@ -561,9 +523,6 @@
             }).join('');
         }
 
-        // ==========================================
-        // 7. 폼 및 데이터 핸들링
-        // ==========================================
         function saveLog(e) {
             e.preventDefault();
             const id = document.getElementById('log-id').value;
@@ -587,7 +546,6 @@
                 showToast("새로운 기록이 등록되었습니다.");
             }
 
-            // 입력된 학생이 명렬표에 없다면 자동 추가 제안 (편의기능)
             const exists = state.roster.find(r => r.id === logData.studentId);
             if(!exists) {
                 state.roster.push({ id: logData.studentId, name: logData.studentName });
@@ -606,7 +564,7 @@
             document.getElementById('log-subject').value = log.subject;
             document.getElementById('log-date').value = log.date;
             document.getElementById('log-type').value = log.type;
-            updateCategoryOptions(); // 분류에 맞게 카테고리 갱신
+            updateCategoryOptions();
             document.getElementById('log-category').value = log.category;
             document.getElementById('log-content').value = log.content;
             document.getElementById('log-tags').value = (log.tags || []).join(', ');
@@ -654,9 +612,6 @@
             showToast("상용구가 입력되었습니다.");
         }
 
-        // ==========================================
-        // 8. 명렬표(로스터) 관리
-        // ==========================================
         function openRosterModal() { document.getElementById('roster-modal').classList.add('active'); }
         function closeRosterModal() { document.getElementById('roster-modal').classList.remove('active'); }
         
@@ -667,7 +622,6 @@
             const lines = text.split('\n');
             const newRoster = [];
             lines.forEach(line => {
-                // 공백 또는 탭으로 분리
                 const parts = line.trim().split(/[\s\t]+/);
                 if(parts.length >= 2) {
                     newRoster.push({ id: parts[0], name: parts.slice(1).join(' ') });
@@ -680,7 +634,6 @@
                 renderRosterDatalist();
                 closeRosterModal();
                 showToast(`${newRoster.length}명의 명렬이 등록되었습니다.`);
-                // 대시보드 업데이트
                 if(document.getElementById('dashboard').classList.contains('active')) renderDashboard();
             } else {
                 alert("인식 가능한 명단이 없습니다. '학번 이름' 형식으로 입력해주세요.");
@@ -691,16 +644,12 @@
             document.getElementById('roster-datalist').innerHTML = state.roster.map(r => `<option value="${r.id}">${r.name}</option>`).join('');
         }
 
-        // 학번 입력 시 이름 자동완성
         function autoFillName() {
             const inputId = document.getElementById('log-studentId').value;
             const found = state.roster.find(r => r.id === inputId);
-            if(found) {
-                document.getElementById('log-studentName').value = found.name;
-            }
+            if(found) document.getElementById('log-studentName').value = found.name;
         }
 
-        // 과목 추가/삭제
         function addSubject() {
             const input = document.getElementById('new-subject-input');
             const val = input.value.trim();
@@ -727,9 +676,6 @@
             document.getElementById('filter-subject').innerHTML = '<option value="all">전체 과목</option>' + options;
         }
 
-        // ==========================================
-        // 9. 클립보드 복사 (안전한 방식)
-        // ==========================================
         function copyContentToClipboard() {
             const content = document.getElementById('log-content').value;
             if(!content) { showToast("복사할 내용이 없습니다."); return; }
@@ -749,9 +695,6 @@
             document.body.removeChild(textArea);
         }
 
-        // ==========================================
-        // 10. 학생 모달 & AI 연동 로직
-        // ==========================================
         function openStudentModal(id, name) {
             state.currentStudentIdForModal = id;
             const studentLogs = state.logs.filter(l => l.studentId === id).sort((a,b) => new Date(b.date) - new Date(a.date));
@@ -760,7 +703,6 @@
             document.getElementById('detail-name').innerText = name;
             document.getElementById('detail-total').innerText = studentLogs.length;
             
-            // 타임라인 그리기
             document.getElementById('timeline-container').innerHTML = studentLogs.map(log => `
                 <div class="relative bg-white border rounded-xl p-4 shadow-sm">
                     <span class="absolute -left-[25px] top-4 flex h-3 w-3 rounded-full ring-4 ring-white ${log.type === 'behavior' ? 'bg-emerald-500' : 'bg-indigo-600'}"></span>
@@ -776,11 +718,8 @@
             document.getElementById('student-modal').classList.add('active');
         }
 
-        function closeStudentModal() {
-            document.getElementById('student-modal').classList.remove('active');
-        }
+        function closeStudentModal() { document.getElementById('student-modal').classList.remove('active'); }
 
-        // CSV 내보내기
         function exportToCSV() {
             const headers = ["학번", "이름", "분류", "과목", "날짜", "카테고리", "내용", "태그"];
             const rows = state.logs.map(log => [
@@ -804,9 +743,6 @@
             link.click();
         }
 
-        // -------------------------
-        // 🤖 Gemini AI API 호출 모듈
-        // -------------------------
         async function callGeminiAPI(prompt, sysInstruct) {
             if(!apiKey) throw new Error("Gemini API Key가 설정되지 않았습니다.");
             const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
@@ -816,11 +752,11 @@
             for (let attempt = 0; attempt < 3; attempt++) {
                 try {
                     const res = await fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)});
-                    if(!res.ok) throw new Error("API 연동 에러");
+                    if(!res.ok) throw new Error("API 에러");
                     const data = await res.json();
                     return data.candidates[0].content.parts[0].text;
                 } catch(e) {
-                    if(attempt === 2) throw new Error("AI 생성에 실패했습니다.");
+                    if(attempt === 2) throw new Error("AI 생성 실패");
                     await new Promise(r => setTimeout(r, 1500));
                 }
             }
@@ -829,7 +765,6 @@
         async function polishAiContent() {
             const contentInput = document.getElementById('log-content');
             if(!contentInput.value.trim()) { showToast("기록 내용을 먼저 입력하세요."); return; }
-            
             const btn = document.getElementById('btn-ai-polish');
             btn.innerText = "변환 중...";
             btn.disabled = true;
@@ -840,7 +775,7 @@
                 contentInput.value = res.trim();
                 showToast("✨ 생기부체 변환 완료!");
             } catch(e) {
-                showToast("AI 변환 실패: 네트워크를 확인하세요.");
+                showToast("AI 변환 실패.");
             } finally {
                 btn.innerText = "✨ AI 생기부체 변환";
                 btn.disabled = false;
@@ -851,7 +786,6 @@
             const name = document.getElementById('log-studentName').value;
             const sub = document.getElementById('log-subject').value;
             const cat = document.getElementById('log-category').value;
-            
             if(!name) { showToast("학생 이름을 먼저 입력해주세요."); return; }
             
             showToast("AI가 예시를 생성중입니다...");
@@ -876,7 +810,6 @@
 
             const logTexts = studentLogs.map(l => `[${l.date} | ${l.subject} | ${l.category}] ${l.content}`).join('\n');
             const sys = "당신은 전문 교육 상담사입니다. 제공된 학생의 기록을 분석하여 1)강점, 2)보완점, 3)교사의 지도방향을 마크다운 리스트로 짧고 명확하게 정리해주세요.";
-            
             try {
                 const res = await callGeminiAPI(`다음은 한 학생의 관찰 기록입니다.\n\n${logTexts}\n\n이 내용을 종합 분석해주세요.`, sys);
                 resDiv.innerHTML = res.replace(/\n/g, '<br>');
